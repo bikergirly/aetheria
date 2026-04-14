@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Aetheria 🌙</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://fonts.googleapis.com/css2?family=Nunito&family=Space+Grotesk&display=swap" rel="stylesheet">
+
+<style>
+body {
+  margin:0;
+  font-family:Nunito;
+  background:linear-gradient(180deg,#0f172a,#1e293b);
+  color:white;
+}
+
+header {
+  text-align:center;
+  padding:15px;
+  font-family:"Space Grotesk";
+  font-size:24px;
+}
+
+.card {
+  background:rgba(255,255,255,0.05);
+  border-radius:20px;
+  padding:10px;
+  margin:10px;
+}
+
+.chat {
+  height:250px;
+  overflow-y:auto;
+}
+
+.msg {
+  background:rgba(255,255,255,0.1);
+  margin:5px;
+  padding:8px;
+  border-radius:15px;
+  font-size:14px;
+}
+
+.small {
+  font-size:10px;
+  opacity:0.7;
+}
+
+input, button {
+  padding:10px;
+  border:none;
+  border-radius:15px;
+  margin:3px;
+}
+
+button {
+  background:#7c3aed;
+  color:white;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>Aetheria 🌙</header>
+
+<div id="login">
+  <input id="user" placeholder="username">
+  <input id="pass" type="password" placeholder="password">
+  <button onclick="login()">enter</button>
+</div>
+
+<div id="app" style="display:none;">
+
+<div class="card">
+  <div class="chat" id="chat"></div>
+  <input id="msg" placeholder="message">
+  <button onclick="send()">send</button>
+</div>
+
+<div class="card">
+  <input id="music" placeholder="paste spotify/youtube link">
+  <button onclick="setMusic()">play</button>
+  <div id="nowPlaying"></div>
+</div>
+
+<div class="card">
+  <button onclick="startTimer()">start study (25m)</button>
+  <div id="timer"></div>
+</div>
+
+<div class="card">
+  <input id="friendName" placeholder="add friend">
+  <button onclick="addFriend()">add</button>
+  <div id="friends"></div>
+</div>
+
+</div>
+
+<script>
+const API_URL = "PASTE_WORKER_URL_HERE";
+
+let username = localStorage.getItem("user");
+
+if(username){
+  document.getElementById("login").style.display="none";
+  document.getElementById("app").style.display="block";
+  loop();
+}
+
+async function login(){
+  let u = user.value;
+  let p = pass.value;
+
+  let res = await fetch(API_URL+"/login",{method:"POST",body:JSON.stringify({u,p})});
+  let d = await res.json();
+
+  if(d.ok){
+    localStorage.setItem("user",u);
+    location.reload();
+  }
+}
+
+async function send(){
+  await fetch(API_URL+"/send",{method:"POST",body:JSON.stringify({user:username,text:msg.value,time:Date.now()})});
+  msg.value="";
+}
+
+async function setMusic(){
+  await fetch(API_URL+"/music",{method:"POST",body:JSON.stringify({url:music.value})});
+}
+
+async function startTimer(){
+  await fetch(API_URL+"/timer",{method:"POST",body:JSON.stringify({user:username,time:Date.now()})});
+}
+
+async function addFriend(){
+  await fetch(API_URL+"/addFriend",{method:"POST",body:JSON.stringify({user:username,target:friendName.value})});
+}
+
+async function loop(){
+  setInterval(async ()=>{
+    let res = await fetch(API_URL+"/state");
+    let s = await res.json();
+
+    chat.innerHTML="";
+    s.messages.forEach(m=>{
+      let d = document.createElement("div");
+      d.className="msg";
+      d.innerHTML = m.user+": "+m.text+"<div class='small'>"+new Date(m.time).toLocaleTimeString()+"</div>";
+      chat.appendChild(d);
+    });
+
+    nowPlaying.innerText = "🎧 "+(s.music||"nothing");
+
+    friends.innerText = "friends: "+(s.friends[username]||[]).join(", ");
+
+    if(s.timer){
+      let diff = 1500 - Math.floor((Date.now()-s.timer.time)/1000);
+      timer.innerText = diff>0 ? diff+"s left" : "done";
+    }
+
+  },1000);
+}
+</script>
+
+</body>
+</html>
